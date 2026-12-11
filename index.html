@@ -60,6 +60,7 @@ textarea{width:100%;margin-top:10px;resize:vertical}
 <body>
 <div id="app"><main id="view"></main><button id="fab" aria-label="Add new">+</button><nav class="nav" id="nav"></nav></div>
 <div id="sheet" hidden></div><div id="toast" role="status"></div>
+<script>function orgNotify(t,o){navigator.serviceWorker.ready.then(function(r){return r.showNotification(t,o)}).catch(function(e){alert('Notify error: '+e.message)})}</script>
 <script>
 (function(){
 var K='organizer.v1',$=function(s){return document.querySelector(s)};
@@ -170,7 +171,7 @@ $('#fab').addEventListener('click',function(){var t=U.tab==='notes'?'note':U.tab
 
 function tick(){var n=new Date(),t=TD(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
  S.items.forEach(function(i){if(i.type!=='task'||!i.time||isDone(i,t)||!(i.daily||i.date===t))return;var k=i.id+t;
-  if(hm>=i.time&&(n.getHours()*60+n.getMinutes())-(+i.time.slice(0,2)*60+ +i.time.slice(3))<5&&!U.fired[k]){U.fired[k]=1;toast('Reminder: '+(i.title||'Task'));try{if(Notification.permission==='granted')new Notification(i.title||'Reminder',{body:f12(i.time)})}catch(x){}}})}
+  if(hm>=i.time&&(n.getHours()*60+n.getMinutes())-(+i.time.slice(0,2)*60+ +i.time.slice(3))<5&&!U.fired[k]){U.fired[k]=1;toast('Reminder: '+(i.title||'Task'));try{if(Notification.permission==='granted')orgNotify(i.title||'Reminder',{body:f12(i.time)})}catch(x){}}})}
 setInterval(tick,15000);tick();
 render();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
