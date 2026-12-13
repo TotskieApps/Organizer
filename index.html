@@ -72,7 +72,7 @@ function addDays(s,n){var d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return
 function wkStart(s){var d=new Date(s+'T00:00');return addDays(s,-((d.getDay()+6)%7))}
 function uid(){return Math.random().toString(36).slice(2,8)+Date.now().toString(36)}
 function f12(t){if(!t)return'All day';var p=t.split(':').map(Number);return((p[0]%12)||12)+':'+String(p[1]).padStart(2,'0')+(p[0]<12?' AM':' PM')}
-function mk(o){return Object.assign({id:uid(),type:'task',title:'',body:'',date:TD(),time:'',daily:false,done:false,doneOn:{},list:[],color:COL[0],pin:false},o)}
+function mk(o){return Object.assign({id:uid(),type:'task',title:'',body:'',date:TD(),time:'',daily:false,days:[],done:false,doneOn:{},list:[],color:COL[0],pin:false},o)}
 
 var S={items:[],theme:'auto',last:0,seeded:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
@@ -84,8 +84,12 @@ if(!S.seeded){S.seeded=1;S.items=[
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 var U={tab:'day',sel:TD(),q:'',ed:null,del:0,msg:'',fired:{}};
 
-function isDone(i,d){return i.daily?!!(i.doneOn&&i.doneOn[d]):!!i.done}
-function dayItems(d){return S.items.filter(function(i){return i.type==='task'&&(i.daily||i.date===d)}).sort(function(a,b){return(a.time||'')<(b.time||'')?-1:1})}
+var WKD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function isRep(i){return !!(i.daily||(i.days&&i.days.length))}
+function onDay(i,d){if(i.daily)return true;if(i.days&&i.days.length)return i.days.indexOf(new Date(d+'T00:00:00').getDay())>-1;return i.date===d}
+function wkTxt(i){return i.days.slice().sort(function(a,b){return a-b}).map(function(n){return WKD[n]}).join(', ')}
+function isDone(i,d){return isRep(i)?!!(i.doneOn&&i.doneOn[d]):!!i.done}
+function dayItems(d){return S.items.filter(function(i){return i.type==='task'&&onDay(i,d)}).sort(function(a,b){return(a.time||'')<(b.time||'')?-1:1})}
 function prog(i){var t=i.list.length,d=i.list.filter(function(x){return x.d}).length;return t?{t:t,d:d}:null}
 function bar(i){var p=prog(i);return p?'<div class="bar"><i style="width:'+(100*p.d/p.t)+'%"></i></div>':''}
 function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},3500)}
@@ -101,7 +105,7 @@ function vDay(){
  h+='<div class="m" style="margin-bottom:10px">'+done+' of '+items.length+' done</div>';
  if(!items.length)h+='<p class="m">Nothing planned yet. Tap + to add a task.</p>';
  items.forEach(function(i){var d=isDone(i,U.sel),p=prog(i);
-  h+='<div class="tl"><div class="tm">'+f12(i.time)+'</div><div class="ev" style="--k:'+i.color+'"><button class="ck '+(d?'on':'')+'" data-a="tog" data-id="'+i.id+'" aria-label="Mark done"></button><button style="flex:1;text-align:left" data-a="open" data-id="'+i.id+'"><b class="'+(d?'dn':'')+'">'+esc(i.title||'Untitled')+'</b><span>'+(i.daily?'Daily':'Task')+(p?' · '+p.d+'/'+p.t:'')+'</span>'+bar(i)+'</button></div></div>'});
+  h+='<div class="tl"><div class="tm">'+f12(i.time)+'</div><div class="ev" style="--k:'+i.color+'"><button class="ck '+(d?'on':'')+'" data-a="tog" data-id="'+i.id+'" aria-label="Mark done"></button><button style="flex:1;text-align:left" data-a="open" data-id="'+i.id+'"><b class="'+(d?'dn':'')+'">'+esc(i.title||'Untitled')+'</b><span>'+(i.daily?'Daily':(i.days&&i.days.length?wkTxt(i):'Task'))+(p?' · '+p.d+'/'+p.t:'')+'</span>'+bar(i)+'</button></div></div>'});
  return h}
 
 function match(i){var q=U.q.toLowerCase();return!q||(i.title+' '+i.body+' '+i.list.map(function(x){return x.t}).join(' ')).toLowerCase().indexOf(q)>-1}
@@ -132,7 +136,7 @@ function vEdit(){
  +'<input class="ti" data-f="title" placeholder="Title" value="'+esc(i.title)+'" aria-label="Title"><div>'
  +['task','note','list'].map(function(t){return'<button class="chip '+(i.type===t?'a':'')+'" data-a="type" data-t="'+t+'">'+t[0].toUpperCase()+t.slice(1)+'</button>'}).join('')
  +'<button class="chip '+(i.pin?'a':'')+'" data-a="pin">Pin</button></div>';
- if(i.type==='task')h+='<div class="r" style="margin:10px 0"><input type="date" data-f="date" value="'+i.date+'" aria-label="Date"><input type="time" data-f="time" value="'+i.time+'" aria-label="Time"></div><label class="r"><input type="checkbox" data-f="daily" '+(i.daily?'checked':'')+'> Repeat daily</label>';
+ if(i.type==='task')h+='<div class="r" style="margin:10px 0"><input type="date" data-f="date" value="'+i.date+'" aria-label="Date"><input type="time" data-f="time" value="'+i.time+'" aria-label="Time"></div><label class="r"><input type="checkbox" data-f="daily" '+(i.daily?'checked':'')+'> Repeat daily</label><div class="r" style="margin:8px 0;flex-wrap:wrap;gap:12px">'+[1,2,3,4,5,6,0].map(function(n){return '<label class="r"><input type="checkbox" data-f="wd" data-n="'+n+'" '+((i.days||[]).indexOf(n)>-1?'checked':'')+'> '+WKD[n]+'</label>'}).join('')+'</div>';
  if(i.type!=='list')h+='<textarea data-f="body" rows="4" placeholder="Write something…" aria-label="Note text">'+esc(i.body)+'</textarea>';
  h+='<div class="lb">Checklist</div>'+i.list.map(function(x,n){return'<div class="r it"><button class="ck '+(x.d?'on':'')+'" data-a="clt" data-n="'+n+'" aria-label="Toggle item"></button><input class="li '+(x.d?'dn':'')+'" data-f="cl" data-n="'+n+'" value="'+esc(x.t)+'" aria-label="Item"><button class="ib" data-a="clx" data-n="'+n+'" aria-label="Remove item">×</button></div>'}).join('')
  +'<button class="add" data-a="cla">+ Add item</button><div class="lb">Color</div><div class="r">'+COL.map(function(c){return'<button class="cd '+(i.color===c?'a':'')+'" style="background:'+c+'" data-a="col" data-c="'+c+'" aria-label="Color"></button>'}).join('')+'</div></div>';
@@ -146,7 +150,7 @@ document.addEventListener('click',function(e){
  if(a==='tab'){U.tab=d.t;render();return}
  if(a==='wk'){U.sel=addDays(U.sel,+d.n);render();return}
  if(a==='sel'){U.sel=d.d;render();return}
- if(a==='tog'){var t=S.items.find(function(x){return x.id===d.id});if(t.daily){t.doneOn=t.doneOn||{};t.doneOn[U.sel]=!t.doneOn[U.sel]}else t.done=!t.done;save();render();return}
+ if(a==='tog'){var t=S.items.find(function(x){return x.id===d.id});if(isRep(t)){t.doneOn=t.doneOn||{};t.doneOn[U.sel]=!t.doneOn[U.sel]}else t.done=!t.done;save();render();return}
  if(a==='open'){openEd(d.id);return}
  if(a==='theme'){S.theme=d.t;save();render();return}
  if(a==='notif'){try{Notification.requestPermission().then(function(p){toast(p==='granted'?'Notifications on':'Notifications blocked')})}catch(x){toast('Not supported in this browser')}return}
@@ -166,11 +170,11 @@ document.addEventListener('click',function(e){
 document.addEventListener('input',function(e){var f=e.target.dataset.f;if(!f)return;
  if(f==='q'){U.q=e.target.value;var p=e.target.selectionStart;render();var q=$('#q');q.focus();q.setSelectionRange(p,p);return}
  var i=cur();if(!i)return;
- if(f==='cl')i.list[+e.target.dataset.n].t=e.target.value;else if(f==='daily')i.daily=e.target.checked;else i[f]=e.target.value;save()});
+ if(f==='cl')i.list[+e.target.dataset.n].t=e.target.value;else if(f==='daily')i.daily=e.target.checked;else if(f==='wd'){var wn=+e.target.dataset.n;i.days=i.days||[];var wx=i.days.indexOf(wn);if(e.target.checked){if(wx<0)i.days.push(wn)}else if(wx>-1)i.days.splice(wx,1)}else i[f]=e.target.value;save()});
 $('#fab').addEventListener('click',function(){var t=U.tab==='notes'?'note':U.tab==='lists'?'list':'task',i=mk({type:t,date:U.sel,color:COL[Math.floor(Math.random()*COL.length)]});S.items.push(i);openEd(i.id)});
 
 function tick(){var n=new Date(),t=TD(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
- S.items.forEach(function(i){if(i.type!=='task'||!i.time||isDone(i,t)||!(i.daily||i.date===t))return;var k=i.id+t;
+ S.items.forEach(function(i){if(i.type!=='task'||!i.time||isDone(i,t)||!onDay(i,t))return;var k=i.id+t;
   if(hm>=i.time&&(n.getHours()*60+n.getMinutes())-(+i.time.slice(0,2)*60+ +i.time.slice(3))<5&&!U.fired[k]){U.fired[k]=1;toast('Reminder: '+(i.title||'Task'));try{if(Notification.permission==='granted')orgNotify(i.title||'Reminder',{body:f12(i.time)})}catch(x){}}})}
 setInterval(tick,15000);tick();
 render();
