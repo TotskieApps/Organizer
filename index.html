@@ -139,7 +139,7 @@ function vEdit(){
  +'<input class="ti" data-f="title" placeholder="Title" value="'+esc(i.title)+'" aria-label="Title"><div>'
  +['task','note','list'].map(function(t){return'<button class="chip '+(i.type===t?'a':'')+'" data-a="type" data-t="'+t+'">'+t[0].toUpperCase()+t.slice(1)+'</button>'}).join('')
  +'<button class="chip '+(i.pin?'a':'')+'" data-a="pin">Pin</button></div>';
- if(i.type==='task')h+='<div class="r" style="margin:10px 0"><input type="date" data-f="date" value="'+i.date+'" aria-label="Date"><input type="time" data-f="time" value="'+i.time+'" aria-label="Time"></div><label class="r"><input type="checkbox" data-f="daily" '+(i.daily?'checked':'')+'> Repeat daily</label><div class="r" style="margin:8px 0;flex-wrap:wrap;gap:12px">'+[1,2,3,4,5,6,0].map(function(n){return '<label class="r"><input type="checkbox" data-f="wd" data-n="'+n+'" '+((i.days||[]).indexOf(n)>-1?'checked':'')+'> '+WKD[n]+'</label>'}).join('')+'</div>';
+ if(i.type==='task')h+='<div class="r" style="margin:10px 0"><input type="date" data-f="date" value="'+i.date+'" aria-label="Date"><input type="time" data-f="time" value="'+i.time+'" aria-label="Time"></div><button class="btn" data-a="alarm" style="margin-bottom:10px">⏰ Set alarm</button><label class="r"><input type="checkbox" data-f="daily" '+(i.daily?'checked':'')+'> Repeat daily</label><div class="r" style="margin:8px 0;flex-wrap:wrap;gap:12px">'+[1,2,3,4,5,6,0].map(function(n){return '<label class="r"><input type="checkbox" data-f="wd" data-n="'+n+'" '+((i.days||[]).indexOf(n)>-1?'checked':'')+'> '+WKD[n]+'</label>'}).join('')+'</div>';
  if(i.type!=='list')h+='<textarea data-f="body" rows="4" placeholder="Write something…" aria-label="Note text">'+esc(i.body)+'</textarea>';
  h+='<div class="lb">Checklist</div>'+i.list.map(function(x,n){return'<div class="r it"><button class="ck '+(x.d?'on':'')+'" data-a="clt" data-n="'+n+'" aria-label="Toggle item"></button><input class="li '+(x.d?'dn':'')+'" data-f="cl" data-n="'+n+'" value="'+esc(x.t)+'" aria-label="Item"><button class="ib" data-a="clx" data-n="'+n+'" aria-label="Remove item">×</button></div>'}).join('')
  +'<button class="add" data-a="cla">+ Add item</button><div class="lb">Color</div><div class="r">'+COL.map(function(c){return'<button class="cd '+(i.color===c?'a':'')+'" style="background:'+c+'" data-a="col" data-c="'+c+'" aria-label="Color"></button>'}).join('')+'</div></div>';
@@ -165,6 +165,7 @@ document.addEventListener('click',function(e){
  if(!i)return;
  if(a==='close'){closeEd();return}
  if(a==='del'){if(!U.del){U.del=1;vEdit();return}S.items=S.items.filter(function(x){return x!==i});closeEd();return}
+ if(a==='alarm'){var tm=(i.time||'').split(':');if(tm.length<2||tm[0]===''){toast('Set a time first');return}window.location.href='intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR='+(+tm[0])+';i.android.intent.extra.alarm.MINUTES='+(+tm[1])+';S.android.intent.extra.alarm.MESSAGE='+encodeURIComponent(i.title||'Task')+';end';return}
  if(a==='type'){i.type=d.t;vEdit();return}
  if(a==='pin'){i.pin=!i.pin;vEdit();return}
  if(a==='col'){i.color=d.c;vEdit();return}
