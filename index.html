@@ -106,6 +106,9 @@ function vDay(){
  if(!items.length)h+='<p class="m">Nothing planned yet. Tap + to add a task.</p>';
  items.forEach(function(i){var d=isDone(i,U.sel),p=prog(i);
   h+='<div class="tl"><div class="tm">'+f12(i.time)+'</div><div class="ev" style="--k:'+i.color+'"><button class="ck '+(d?'on':'')+'" data-a="tog" data-id="'+i.id+'" aria-label="Mark done"></button><button style="flex:1;text-align:left" data-a="open" data-id="'+i.id+'"><b class="'+(d?'dn':'')+'">'+esc(i.title||'Untitled')+'</b><span>'+(i.daily?'Daily':(i.days&&i.days.length?wkTxt(i):'Task'))+(p?' · '+p.d+'/'+p.t:'')+'</span>'+bar(i)+'</button></div></div>'});
+ var ms=S.items.filter(function(i){return i.type==='task'&&!isRep(i)&&!i.done&&i.date&&i.date<TD()}).sort(function(a,b){return a.date<b.date?-1:1});
+ if(U.sel===TD()&&ms.length){h+='<div class="lb" style="color:#ef4444">Missed ('+ms.length+')</div>';
+  ms.forEach(function(i){h+='<div class="ev" style="--k:#ef4444;margin-bottom:8px;flex-direction:column;align-items:stretch;gap:8px"><b>'+esc(i.title||'Untitled')+'</b><span style="color:#ef4444">Due '+i.date+'</span><div class="r" style="gap:6px;flex-wrap:wrap"><input type="date" data-f="mdate" data-id="'+i.id+'" value="'+i.date+'" aria-label="Move to date"><button class="btn" data-a="mdone" data-id="'+i.id+'">Done</button><button class="btn" data-a="mdel" data-id="'+i.id+'">'+(U.mdel===i.id?'Tap again to delete':'Delete')+'</button></div></div>'})}
  return h}
 
 function match(i){var q=U.q.toLowerCase();return!q||(i.title+' '+i.body+' '+i.list.map(function(x){return x.t}).join(' ')).toLowerCase().indexOf(q)>-1}
@@ -157,6 +160,8 @@ document.addEventListener('click',function(e){
  if(a==='exp'){S.last=Date.now();save();$('#ex').value=JSON.stringify({v:1,items:S.items});U.msg='Backup ready. Tap Copy, then paste it into a safe place.';return}
  if(a==='copy'){var ex=$('#ex');if(!ex.value){toast('Tap Export first');return}ex.select();try{navigator.clipboard.writeText(ex.value).then(function(){toast('Copied')},function(){toast('Select and copy manually')})}catch(x){toast('Select and copy manually')}return}
  if(a==='imp'){try{var o=JSON.parse($('#im').value),n=0;(o.items||[]).forEach(function(x){var k=mk(x);k.id=x.id||k.id;var p=S.items.findIndex(function(y){return y.id===k.id});if(p>-1)S.items[p]=k;else S.items.push(k);n++});save();U.msg='Imported '+n+' items.';render()}catch(x){toast('That backup text is not valid')}return}
+ if(a==='mdone'){var m1=S.items.find(function(x){return x.id===d.id});if(m1){m1.done=true;save();render()}return}
+ if(a==='mdel'){if(U.mdel!==d.id){U.mdel=d.id;render();return}S.items=S.items.filter(function(x){return x.id!==d.id});U.mdel=0;save();render();return}
  if(!i)return;
  if(a==='close'){closeEd();return}
  if(a==='del'){if(!U.del){U.del=1;vEdit();return}S.items=S.items.filter(function(x){return x!==i});closeEd();return}
@@ -171,6 +176,7 @@ document.addEventListener('input',function(e){var f=e.target.dataset.f;if(!f)ret
  if(f==='q'){U.q=e.target.value;var p=e.target.selectionStart;render();var q=$('#q');q.focus();q.setSelectionRange(p,p);return}
  var i=cur();if(!i)return;
  if(f==='cl')i.list[+e.target.dataset.n].t=e.target.value;else if(f==='daily')i.daily=e.target.checked;else if(f==='wd'){var wn=+e.target.dataset.n;i.days=i.days||[];var wx=i.days.indexOf(wn);if(e.target.checked){if(wx<0)i.days.push(wn)}else if(wx>-1)i.days.splice(wx,1)}else i[f]=e.target.value;save()});
+document.addEventListener('change',function(e){if(e.target.dataset.f!=='mdate'||!e.target.value)return;var m2=S.items.find(function(x){return x.id===e.target.dataset.id});if(m2){m2.date=e.target.value;save();render()}});
 $('#fab').addEventListener('click',function(){var t=U.tab==='notes'?'note':U.tab==='lists'?'list':'task',i=mk({type:t,date:U.sel,color:COL[Math.floor(Math.random()*COL.length)]});S.items.push(i);openEd(i.id)});
 
 function tick(){var n=new Date(),t=TD(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
