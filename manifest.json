@@ -1,6 +1,6 @@
 {
-  "name": "My Organizer",
-  "short_name": "Organizer",
+  "name": "Totskie Daily",
+  "short_name": "Totskie Daily",
   "description": "Notes, checklists, todos and reminders",
   "start_url": "./",
   "scope": "./",
