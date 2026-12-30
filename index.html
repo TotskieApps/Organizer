@@ -158,9 +158,11 @@ function vCards(type,title,empty){
 function vMore(){
  return '<h1>More</h1><div class="lb">Reminders</div><div class="bx"><p class="m" style="margin-top:0">Alerts work while this page is open. Reminders when the app is closed need a native app.</p><button class="btn" data-a="notif">Enable notifications</button></div>'
  +'<div class="lb">Theme</div>'+['auto','light','dark'].map(function(t){return'<button class="chip '+(S.theme===t?'a':'')+'" data-a="theme" data-t="'+t+'">'+t[0].toUpperCase()+t.slice(1)+'</button>'}).join('')
- +'<div class="lb">Backup</div><div class="bx"><p class="m" style="margin-top:0">Last backup: '+(S.last?new Date(S.last).toLocaleDateString():'never')+'. Clearing browser site data deletes your notes, so back up often.</p><button class="btn" data-a="exp">Export</button><button class="btn" data-a="copy">Copy</button><textarea id="ex" readonly placeholder="Your backup appears here"></textarea></div>'
- +'<div class="bx"><b>Import</b><textarea id="im" placeholder="Paste backup text here"></textarea><button class="btn" style="margin-top:8px" data-a="imp">Import</button></div>'
+ +'<div class="lb">Backup</div><div class="bx"><p class="m" style="margin-top:0">Last backup: '+(S.last?new Date(S.last).toLocaleDateString():'never')+'. Clearing browser site data deletes your notes, so back up often.</p><button class="btn" data-a="file">Save to phone</button><button class="btn" data-a="exp">Export</button><button class="btn" data-a="copy">Copy</button><textarea id="ex" readonly placeholder="Your backup appears here"></textarea></div>'
+ +'<div class="bx"><b>Import</b><p class="m">Choose a saved backup file, or paste the text.</p><input type="file" id="bf" data-f="bfile" accept=".json,.txt,application/json,text/plain" style="max-width:100%;margin-bottom:8px" aria-label="Backup file"><textarea id="im" placeholder="Paste backup text here"></textarea><button class="btn" style="margin-top:8px" data-a="imp">Import</button></div>'
  +(U.msg?'<p class="m">'+esc(U.msg)+'</p>':'')}
+
+function backupText(){freeze();return JSON.stringify({v:2,items:S.items,hist:S.hist,histFrom:S.histFrom})}
 
 function render(){
  freeze();
@@ -200,7 +202,8 @@ document.addEventListener('click',function(e){
  if(a==='open'){openEd(d.id);return}
  if(a==='theme'){S.theme=d.t;save();render();return}
  if(a==='notif'){try{Notification.requestPermission().then(function(p){toast(p==='granted'?'Notifications on':'Notifications blocked')})}catch(x){toast('Not supported in this browser')}return}
- if(a==='exp'){S.last=Date.now();save();freeze();$('#ex').value=JSON.stringify({v:2,items:S.items,hist:S.hist,histFrom:S.histFrom});U.msg='Backup ready. Tap Copy, then paste it into a safe place.';return}
+ if(a==='exp'){S.last=Date.now();save();$('#ex').value=backupText();U.msg='Backup ready. Tap Copy, then paste it into a safe place.';return}
+ if(a==='file'){var u=URL.createObjectURL(new Blob([backupText()],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='totskie-backup-'+TD()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},10000);S.last=Date.now();save();U.msg='Saved '+l.download+'. Check your Download folder.';render();return}
  if(a==='copy'){var ex=$('#ex');if(!ex.value){toast('Tap Export first');return}ex.select();try{navigator.clipboard.writeText(ex.value).then(function(){toast('Copied')},function(){toast('Select and copy manually')})}catch(x){toast('Select and copy manually')}return}
  if(a==='imp'){try{var o=JSON.parse($('#im').value),n=0;(o.items||[]).forEach(function(x){var k=mk(x);k.id=x.id||k.id;var p=S.items.findIndex(function(y){return y.id===k.id});if(p>-1)S.items[p]=k;else S.items.push(k);n++});freeze();Object.keys(o.hist||{}).forEach(function(dk){S.hist[dk]=Object.assign(S.hist[dk]||{},o.hist[dk])});if(o.histFrom&&o.histFrom<S.histFrom)S.histFrom=o.histFrom;addDone(S.items.filter(function(y){return!(o.v>1)}));save();U.msg='Imported '+n+' items.';render()}catch(x){toast('That backup text is not valid')}return}
  if(a==='mdone'){var m1=S.items.find(function(x){return x.id===d.id});if(m1){m1.done=true;m1.doneAt=TD();save();render()}return}
@@ -219,7 +222,7 @@ document.addEventListener('input',function(e){var f=e.target.dataset.f;if(!f)ret
  if(f==='q'){U.q=e.target.value;var p=e.target.selectionStart;render();var q=$('#q');q.focus();q.setSelectionRange(p,p);return}
  var i=cur();if(!i)return;
  if(f==='cl')i.list[+e.target.dataset.n].t=e.target.value;else if(f==='daily')i.daily=e.target.checked;else if(f==='wd'){var wn=+e.target.dataset.n;i.days=i.days||[];var wx=i.days.indexOf(wn);if(e.target.checked){if(wx<0)i.days.push(wn)}else if(wx>-1)i.days.splice(wx,1)}else i[f]=e.target.value;save()});
-document.addEventListener('change',function(e){if(e.target.dataset.f!=='mdate'||!e.target.value)return;var m2=S.items.find(function(x){return x.id===e.target.dataset.id});if(m2){m2.date=e.target.value;save();render()}});
+document.addEventListener('change',function(e){if(e.target.dataset.f==='bfile'){var bf=e.target.files[0];if(bf){var rd=new FileReader();rd.onload=function(){$('#im').value=rd.result;toast('File loaded. Tap Import.')};rd.readAsText(bf)}return}if(e.target.dataset.f!=='mdate'||!e.target.value)return;var m2=S.items.find(function(x){return x.id===e.target.dataset.id});if(m2){m2.date=e.target.value;save();render()}});
 $('#fab').addEventListener('click',function(){var t=U.tab==='notes'?'note':U.tab==='lists'?'list':'task',i=mk({type:t,date:U.sel,color:COL[Math.floor(Math.random()*COL.length)]});S.items.push(i);openEd(i.id)});
 
 function tick(){freeze();var n=new Date(),t=TD(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
